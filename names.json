@@ -1,0 +1,11 @@
+{
+  "bootloader": "k51qzi5uqu5dik9nxwgdv9y5ty78eklhvd53sbibm2vkw5rp3szoo98rwq6wtr",
+  "hello": "k51qzi5uqu5dln9ay1x9pdmfpyp6osc67g5atd9ot4pmyjz7nagwplirlpbufc",
+  "editor": "k51qzi5uqu5dkaj53n1v8t9y1d3rn6vbevx6u7h135sfn7ovmjrib1y8wrsq3r",
+  "node-hello": "k51qzi5uqu5dl1xrt6zv18ttgjlk132hzcoa0wc94jhk6egbbhvx7fnh40wo0v",
+  "rust-hello": "k51qzi5uqu5dgx13m893exs948fi7kbyzcbyc362hoasg8kis1smphi5xnjtcv",
+  "index.html": "k51qzi5uqu5dik9nxwgdv9y5ty78eklhvd53sbibm2vkw5rp3szoo98rwq6wtr",
+  "demo-blank": "k51qzi5uqu5dhi71q3ajq23agagksjkhprfml6vleohxgfrxvv3anh4dcr1cu1",
+  "demo-all": "k51qzi5uqu5dldpmkudgahz4bg5ydp4qnermhcqo6pe54hp1h1xrncfqz371c7",
+  "components-demo": "k51qzi5uqu5diuta2tzepmgpl0riopkyeabrgduuj5r014wcb2lj90xvkm1o23"
+}

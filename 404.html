@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gilder</title>
+<script>
+  // GitHub Pages serves this for any path it hasn't got. <site>/ipfs/<cid> is normally answered by the service worker
+  // from the browser's cache; a hard reload skips it and lands here. Back to the start page, keeping the #… link.
+  const i = location.pathname.indexOf("/ipfs/");
+  if (i >= 0) location.replace(location.pathname.slice(0, i + 1) + location.hash);
+</script>
+<p style="font:14px system-ui;color:#999;background:#141416;margin:0;padding:24px;min-height:100vh">Not found. <a href="./" style="color:#ccc">Start Gilder</a></p>
