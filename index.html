@@ -41,7 +41,9 @@
 const LOADER_NAME = "k51qzi5uqu5dik9nxwgdv9y5ty78eklhvd53sbibm2vkw5rp3szoo98rwq6wtr";   // the boot loader's k51… name (npm run pin writes it)
 const ROOM = { appId: "gilder-builder-v1", name: "gilder-apps" };
 const STUN = ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"];
-const SETTLE_MS = 1500, CACHED_WAIT_MS = 1500, TIMEOUT_MS = 45_000;
+// With a cached record, wait this long for the Gilder node's answer (its WebRTC link takes a second or two) before
+// starting the cached version; a node's answer ends the wait at once.
+const SETTLE_MS = 1500, CACHED_WAIT_MS = 4000, TIMEOUT_MS = 45_000;
 
 const t0 = performance.now(), logEl = document.getElementById("log");
 const log = (msg, bad = false) => {
@@ -175,14 +177,18 @@ async function main() {
       let r;
       try { r = await checkRecord(LOADER_NAME, m.r); } catch (e) { log(`${peerId.slice(0, 8)} sent a bad record: ${e.message}`); return; }
       if (r.seq < seen) return; // older than one this browser already checked
-      if (!best || r.seq > best.seq) best = { ...r, b64: m.r, from: peerId };
+      const newer = !best || r.seq > best.seq;
+      if (newer) best = { ...r, b64: m.r, from: peerId };
       log(`boot loader record seq ${r.seq} from ${nodes.has(peerId) ? "the Gilder node" : `peer ${peerId.slice(0, 8)}`}, signature ✓`);
-      clearTimeout(timer);
-      timer = setTimeout(() => resolve(best), nodes.has(peerId) ? 0 : SETTLE_MS);
+      // The node has the latest: go. Something newer from a browser: wait a moment for more. The same version again
+      // from a browser: keep waiting for the node.
+      if (nodes.has(peerId)) { clearTimeout(timer); resolve(best); }
+      else if (newer) { clearTimeout(timer); timer = setTimeout(() => resolve(best), SETTLE_MS); }
     });
     setTimeout(() => (best ? resolve(best) : reject(new Error("nobody in the Gilder room has the boot loader's name: is the Gilder node running?"))), TIMEOUT_MS);
   });
   localStorage.setItem(seenKey, record.seq.toString());
+  localStorage.setItem("gilder.loaderName", LOADER_NAME); // the boot loader keeps an eye out for a newer self (v15+)
   if (record.b64 !== cachedB64) await cache.write(dirs.names, LOADER_NAME, new TextEncoder().encode(record.b64));
 
   // The boot loader and the two files it starts with: cached, this site's copies (if they're the same bytes), or peers.
