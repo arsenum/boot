@@ -35,10 +35,28 @@ self.addEventListener("message", (e) => {
   if (m?.t === "draft" && typeof m.id === "string" && m.files) {
     drafts.set(m.id, new Map(Object.entries(m.files)));
     if (drafts.size > 20) drafts.delete(drafts.keys().next().value);
-    e.ports[0]?.postMessage({ ok: true });
+    // Also into Cache Storage: the browser stops an idle service worker (about 30 s) and its memory goes with it,
+    // while a preview keeps importing the draft's files long after. Answered once stored.
+    e.waitUntil(keepDraft(m.id, m.files).catch(() => {}).then(() => e.ports[0]?.postMessage({ ok: true })));
   }
   if (m?.t === "pod" && typeof m.id === "string" && e.source?.id) { pods.set(m.id, e.source.id); e.ports[0]?.postMessage({ ok: true }); }
 });
+
+// Drafts in Cache Storage ("gilder-drafts"), keyed by a URL per file; the 20 newest drafts are kept.
+const DRAFTS = "gilder-drafts";
+const draftUrl = (id, path) => new URL(`${IPFS}_gilder/draft-${id}/${path}`, self.location.origin).href;
+async function keepDraft(id, files) {
+  const c = await caches.open(DRAFTS);
+  await Promise.all(Object.entries(files).map(([path, bytes]) => c.put(draftUrl(id, path), new Response(bytes))));
+  const ids = [];
+  for (const r of await c.keys()) { const x = /\/_gilder\/draft-([^/]+)\//.exec(new URL(r.url).pathname)?.[1]; if (x && !ids.includes(x)) ids.push(x); }
+  const old = ids.slice(0, Math.max(0, ids.length - 20));
+  if (old.length) for (const r of await c.keys()) if (old.some((x) => r.url.includes(`/_gilder/draft-${x}/`))) await c.delete(r);
+}
+async function draftFile(id, path) {
+  const r = await (await caches.open(DRAFTS)).match(draftUrl(id, path));
+  return r ? new Uint8Array(await r.arrayBuffer()) : null;
+}
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const sha256 = async (b) => hex(await crypto.subtle.digest("SHA-256", b));
@@ -129,9 +147,9 @@ self.addEventListener("fetch", (e) => {
   const [, id, rawPath] = m;
   const path = decodeURIComponent(rawPath);
   if (id.startsWith("draft-")) {
-    const d = drafts.get(id.slice(6));
-    const b = d?.get(path);
-    return e.respondWith(b ? respond(b, path) : notFound(`no draft file ${path}`));
+    const b = drafts.get(id.slice(6))?.get(path);
+    if (b) return e.respondWith(respond(b, path));
+    return e.respondWith(draftFile(id.slice(6), path).then((k) => (k ? respond(k, path) : notFound(`no draft file ${path}`)), () => notFound(`no draft file ${path}`)));
   }
   e.respondWith(appFile(id, path).catch((err) => notFound(err.message)));
 });
