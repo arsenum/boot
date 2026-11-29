@@ -1,0 +1,15 @@
+# Cloudflare Pages headers (GitHub Pages ignores this file; there the service worker adds isolation itself).
+# Cross-origin isolation for every page, as the service worker's own responses have; the start page and the service
+# worker are checked for changes on each visit.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/names.json
+  Cache-Control: no-cache
